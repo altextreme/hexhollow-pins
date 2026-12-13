@@ -1,0 +1,3 @@
+# name url  (fal media only; fetched by .github/workflows/fetch-art.yml into art/raw/)
+loaf-nb3-v1 https://v3b.fal.media/files/b/0ab632b6/GVkAKJbpUvJ8QK8D0R9ex_VH5m565q.png
+jar-nb3-v1 https://v3b.fal.media/files/b/0ab632b6/OFGLWk6Fxrzs4p8UJdsav_npywzMSt.png

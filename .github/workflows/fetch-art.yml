@@ -1,0 +1,35 @@
+name: Fetch generated art
+on:
+  push:
+    paths: ['art/queue.txt']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: repo-writes-art-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Download queued art (fal media only)
+        run: |
+          set -euo pipefail
+          mkdir -p art/raw
+          while read -r name url; do
+            [[ -z "${name:-}" || "$name" == \#* ]] && continue
+            [[ "$name" =~ ^[a-z0-9-]+$ ]] || { echo "::warning::bad name: $name"; continue; }
+            [[ "${url:-}" =~ ^https://v3b\.fal\.media/files/[A-Za-z0-9/._-]+\.(png|jpg|jpeg|webp)$ ]] || { echo "::warning::skipped non-fal url: ${url:-<none>}"; continue; }
+            ext="${url##*.}"; out="art/raw/${name}.${ext}"
+            [[ -f "$out" ]] && continue
+            curl -fsSL --max-time 120 --max-filesize 60000000 -o "$out.tmp" "$url" || { echo "::warning::download failed: $url"; rm -f "$out.tmp"; continue; }
+            if file "$out.tmp" | grep -qiE 'jpeg|png|webp'; then mv "$out.tmp" "$out"; else rm -f "$out.tmp"; fi
+          done < art/queue.txt
+      - name: Commit
+        run: |
+          git config user.name "hexhollow-bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add art/raw
+          git diff --cached --quiet || git commit -m "Fetch generated art"
+          git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin HEAD:"${GITHUB_REF_NAME}"
